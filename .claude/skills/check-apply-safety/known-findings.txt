@@ -1,0 +1,22 @@
+# Findings the check reports on the code as it is at the sync commit in SKILL.md.
+# check.ps1 compares each run against the BROKEN lines here. Other lines are ignored.
+# Remove a line only when the product code is fixed and the line shows as FIXED.
+# Add a line only when the owner has seen the story and chosen to leave it for now.
+
+# Finding 1: a main display that did not move is reported as a success.
+# `execute` in src/apply.rs compares the monitors on the desktop after the change, but not
+# which one is the main display.
+BROKEN | up to 2 monitors, 2 calls going wrong | SUCCESS-MATCHES-LAYOUT | set_active pretends to work | 198 runs
+BROKEN | up to 3 monitors, 1 call going wrong | SUCCESS-MATCHES-LAYOUT | set_active pretends to work | 17046 runs
+
+# Finding 2: after a rollback, if reading the desktop fails, no monitor is told to come back.
+# `roll_back` in src/apply.rs treats a failed snapshot as "no monitor is on the desktop"
+# (`unwrap_or_default`) and so skips every return, yet reports the setup as restored.
+# Needs two calls to go wrong in one change.
+BROKEN | up to 2 monitors, 2 calls going wrong | ROLLBACK-RESTORES | extend_all pretends to work, then snapshot fails | 44 runs
+BROKEN | up to 2 monitors, 2 calls going wrong | ROLLBACK-RESTORES | set_active fails but happens, then snapshot fails | 104 runs
+BROKEN | up to 2 monitors, 2 calls going wrong | ROLLBACK-RESTORES | set_active fails, then snapshot fails | 104 runs
+BROKEN | up to 2 monitors, 2 calls going wrong | ROLLBACK-RESTORES | set_active pretends to work, then snapshot fails | 104 runs
+BROKEN | up to 2 monitors, 2 calls going wrong | ROLLBACK-RESTORES | set_input fails but happens, then snapshot fails | 187 runs
+BROKEN | up to 2 monitors, 2 calls going wrong | ROLLBACK-RESTORES | set_input fails, then snapshot fails | 18 runs
+BROKEN | up to 2 monitors, 2 calls going wrong | ROLLBACK-RESTORES | snapshot fails, then snapshot fails | 273 runs
