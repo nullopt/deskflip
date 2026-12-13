@@ -140,8 +140,12 @@ fn execute<D: Display>(display: &mut D, plan: &Plan) -> Result<(), String> {
     }
 
     let after = display.snapshot().map_err(|error| error.to_string())?;
-    if after.active_ids() != plan.expected_active {
-        return Err("Windows did not end up using the monitors this layout asks for".to_owned());
+    if after.active_ids() != plan.expected_active || after.primary() != Some(&plan.expected_primary)
+    {
+        return Err(
+            "Windows did not end up with the monitors and main display this layout asks for"
+                .to_owned(),
+        );
     }
     Ok(())
 }
@@ -160,13 +164,16 @@ fn roll_back<D: Display>(
     }
 
     // Bring back every monitor that was sent to another device. A monitor that is not on the
-    // desktop after the restore was not on it before either, so it was never switched.
+    // desktop after the restore was not on it before either, so it was never switched; if the
+    // desktop cannot be read, try them all, and one that is not on it just refuses.
     let active = display
         .snapshot()
-        .map(|snapshot| snapshot.active_ids())
-        .unwrap_or_default();
+        .ok()
+        .map(|snapshot| snapshot.active_ids());
     for (monitor, pc_input) in &plan.return_inputs {
-        if active.contains(monitor)
+        if active
+            .as_ref()
+            .is_none_or(|active| active.contains(monitor))
             && let Err(error) = display.set_input(monitor, *pc_input)
         {
             log::warn!("could not switch {monitor} back to this PC during rollback: {error}");

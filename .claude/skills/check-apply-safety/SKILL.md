@@ -42,7 +42,7 @@ run the check, then follow "After an intended change".
 | File | What the check exercises |
 |---|---|
 | `src/apply.rs` | `apply_layout`, `execute`, `roll_back`, `ApplyError`, `Outcome` |
-| `src/plan.rs` | `plan`, `Step`, `Plan`, `PlanError` |
+| `src/plan.rs` | `plan`, `Step`, `Plan` (including `expected_active` and `expected_primary`), `PlanError` |
 | `src/validate.rs` | `validate`, `layout_is_usable` (monitor and main-display problems, "no way back") |
 | `src/display/mod.rs` | the `Display` trait, `Snapshot`, `ConnectedMonitor`, `MonitorId`, `DisplayError` |
 | `src/config.rs` | `Config`, `MonitorConfig`, `Layout`, `LayoutMonitor`, `Role`, `Config::layout`, `Config::monitor` |
@@ -137,7 +137,7 @@ What the pretend desk assumes, each from the real code:
    - a new `Display` method: implement it on `Desk`, add a `Call`, and list its `faults`;
    - a new `ApplyError` variant: classify it in `run` (refusal, rollback, or failed rollback);
    - a new or reworded promise: change its `Promise` constant and its test in `broken_promises`.
-3. Prove the check still bites. Break the real code on purpose, run `check.ps1`, see `NEW` lines for the right promise, and put the code back. Breaks known to be caught:
+3. Prove the check still bites. Break the real code on purpose, run `check.ps1`, see `NEW` lines for the right promise, and put the code back with `git checkout -- src` (or an edit). Restoring from a saved copy with `Copy-Item` keeps the copy's old timestamp, Cargo then skips the rebuild, and the next run checks the broken build. Breaks known to be caught:
 
    | Scratch change | Promise it breaks |
    |---|---|
@@ -147,6 +147,8 @@ What the pretend desk assumes, each from the real code:
    | `src/plan.rs`: drop `steps.push(Step::ExtendAll)` | `PLAN-IS-DOABLE` |
    | `src/apply.rs`: skip the `return_inputs` loop in `roll_back` | `ROLLBACK-RESTORES` (with one failure) |
    | `src/apply.rs`: `.unwrap()` the snapshot in `roll_back` | `NEVER-PANICS` |
+   | `src/apply.rs`: drop the `expected_primary` comparison in `execute` | `SUCCESS-MATCHES-LAYOUT` (with one failure) |
+   | `src/apply.rs`: in `roll_back`, skip every monitor when the desktop cannot be read | `ROLLBACK-RESTORES` (with two failures) |
 
 4. Update `known-findings.txt`: remove lines that show as `FIXED` because the code was fixed. Add a line only for a finding the owner has seen and chosen to leave. Never add one to get a green result.
 5. Run `check.ps1` again until it exits 0, then set the sync commit in this file to the commit you checked.
@@ -154,21 +156,13 @@ What the pretend desk assumes, each from the real code:
 
 ## Known findings
 
-Both are in the code at the sync commit. The check keeps failing on them until they are fixed;
-that is deliberate.
+None at the sync commit. Two found when the check was written are fixed, and the check guards
+both (see the last two rows of the table in "After an intended change"):
 
-**1. A main display that did not move is reported as a success.**
-A layout names `A` as the main display. Windows accepts the call and silently changes nothing.
-`execute` then compares which monitors are on the desktop, but not which one is main, and
-Deskflip reports "Switched". One failure is enough. Where: the final check in `execute`,
-`src/apply.rs`.
-
-**2. After a rollback, a failed look at the desktop means nobody is told to come back.**
-A monitor has been told to show the other device, a later step fails, and the arrangement is
-restored. `roll_back` then reads the desktop to see which monitors it can call back. If that
-read fails, it treats the desktop as empty (`unwrap_or_default`), calls no monitor back, and
-still reports "your previous display setup was restored". The desktop is now on a screen
-showing the other device. Needs two failures in one change. Where: `roll_back`, `src/apply.rs`.
+- A main display that did not move was reported as a success. `execute` now also compares the
+  main display with `Plan::expected_primary`.
+- After a rollback, a failed look at the desktop meant no monitor was told to come back.
+  `roll_back` now tries every monitor it sent away when it cannot read the desktop.
 
 ## Files
 
