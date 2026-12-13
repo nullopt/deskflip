@@ -33,7 +33,7 @@ known or not, so use `check.ps1` to tell known from new.
 ## Does my change touch it?
 
 ```powershell
-git diff --stat 480c78772ba8b5e2fa3418a7b377343d63702d92 -- src/apply.rs src/plan.rs src/validate.rs src/display/mod.rs src/config.rs
+git diff --stat 81b158e5487b104609c274dd0597a99291e577d2 -- src/apply.rs src/plan.rs src/validate.rs src/display/mod.rs src/config.rs
 ```
 
 Any output means the covered code has changed since the check was last confirmed against it:
@@ -47,7 +47,7 @@ run the check, then follow "After an intended change".
 | `src/display/mod.rs` | the `Display` trait, `Snapshot`, `ConnectedMonitor`, `MonitorId`, `DisplayError` |
 | `src/config.rs` | `Config`, `MonitorConfig`, `Layout`, `LayoutMonitor`, `Role`, `Config::layout`, `Config::monitor` |
 
-**Sync commit: `480c78772ba8b5e2fa3418a7b377343d63702d92`.** At that commit the check was
+**Sync commit: `81b158e5487b104609c274dd0597a99291e577d2`.** At that commit the check was
 confirmed to describe the code above. Move it forward only after doing what "After an intended
 change" says, at the commit you checked.
 
