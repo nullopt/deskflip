@@ -31,6 +31,8 @@ pub struct Plan {
     pub steps: Vec<Step>,
     /// The monitors that should be on the desktop once the steps have run.
     pub expected_active: BTreeSet<MonitorId>,
+    /// The monitor that should be the main display once the steps have run.
+    pub expected_primary: MonitorId,
     /// Monitors the layout names that are not plugged in.
     pub skipped: Vec<MonitorId>,
     /// Monitors being sent to another device, with the input that brings each back to this PC.
@@ -147,13 +149,14 @@ pub fn plan(snapshot: &Snapshot, config: &Config, layout: &Layout) -> Result<Pla
     if extend || expected != before || snapshot.primary() != Some(&primary) {
         steps.push(Step::SetActive {
             monitors: expected.clone(),
-            primary,
+            primary: primary.clone(),
         });
     }
 
     Ok(Plan {
         steps,
         expected_active: expected,
+        expected_primary: primary,
         skipped,
         return_inputs,
     })
@@ -295,6 +298,7 @@ mod tests {
 
         assert_eq!(plan.steps, [input("S", HDMI1)]);
         assert_eq!(plan.expected_active, set(&["S"]));
+        assert_eq!(plan.expected_primary, id("S"));
         assert_eq!(plan.return_inputs, [(id("S"), DP)]);
     }
 

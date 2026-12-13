@@ -1,0 +1,6 @@
+# Findings the check reports on the code as it is at the sync commit in SKILL.md.
+# check.ps1 compares each run against the BROKEN lines here. Other lines are ignored.
+# Remove a line only when the product code is fixed and the line shows as FIXED.
+# Add a line only when the owner has seen the story and chosen to leave it for now.
+#
+# None at the sync commit: every promise holds in every case checked.
